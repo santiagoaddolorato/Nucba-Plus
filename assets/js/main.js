@@ -2,22 +2,25 @@ const cardsContainer = document.querySelector(".cards-container");
 const prevBtn = document.querySelector(".left");
 const nextBtn = document.querySelector(".right");
 const pageNumber = document.querySelector(".page-number");
+const filterContainer = document.querySelector(".filter-container");
+const filterButtons = document.querySelectorAll(".btn");
 
 const ImgBaseUrl = `https://image.tmdb.org/t/p/original/`;
 
 const appState = {
-  page: null,
+  page: 1,
   total: null,
-  searchParameter: POPULAR,
+  searchParameter: TRENDING,
 };
 
 const showMovies = async () => {
   cardsContainer.innerHTML = renderLoaders();
-  const movies = await fetchMovies(appState.searchParameter);
+  const movies = await fetchMovies(appState.searchParameter, appState.page);
+  if (!movies || !movies.results) return;
   appState.total = movies.total_pages;
   appState.page = movies.page;
-  console.log(movies);
   setPaginationState();
+  loadAndShow(movies);
   renderCards(movies.results);
 };
 
@@ -90,8 +93,73 @@ const renderLoaders = () => {
     `;
 };
 
+const nextPage = () => {
+  if (appState.page === appState.total) return;
+  appState.page += 1;
+  changePage();
+};
+
+const previousPage = () => {
+  if (appState.page === 1) return;
+  appState.page -= 1;
+  changePage();
+};
+
+const changePage = async () => {
+  cardsContainer.innerHTML = renderLoaders();
+  const movies = await fetchMovies(appState.searchParameter, appState.page);
+  setPaginationState();
+  loadAndShow(movies);
+};
+
+const loadAndShow = (movies) => {
+  setTimeout(() => {
+    renderCards(movies.results);
+    filterContainer.scrollIntoView({
+      behavior: "smooth",
+    });
+  }, 1500);
+};
+
+const changeSearchParameter = (e) => {
+  if (!isActiveCategoryBtn(e.target)) return;
+  const selectedParameter = e.target.dataset.filter;
+  appState.searchParameter = parameterSelector(selectedParameter);
+  appState.page = 1;
+  setActiveButton(selectedParameter);
+  showMovies();
+};
+
+const setActiveButton = (selectedParameter) => {
+  const buttons = [...filterButtons];
+  buttons.forEach((btn) => {
+    if (btn.dataset.filter !== selectedParameter) {
+      btn.classList.remove("btn--active");
+    } else {
+      btn.classList.add("btn--active");
+    }
+  });
+};
+
+const parameterSelector = (filterType) => {
+  return filterType === "TOPRATED"
+    ? TOPRATED
+    : filterType === "UPCOMING"
+      ? UPCOMING
+      : TRENDING;
+};
+
+const isActiveCategoryBtn = (btn) => {
+  return (
+    btn.classList.contains("btn") && !btn.classList.contains("btn--active")
+  );
+};
+
 const init = () => {
   window.addEventListener("DOMContentLoaded", showMovies);
+  nextBtn.addEventListener("click", nextPage);
+  prevBtn.addEventListener("click", previousPage);
+  filterContainer.addEventListener("click", changeSearchParameter);
 };
 
 init();
